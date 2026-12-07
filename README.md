@@ -59,7 +59,7 @@ uv venv --python 3.12 .venv && uv pip install --python .venv -r requirements.txt
 .venv/bin/python -m aircontroller lab-position                   # 位置ごとに カーソル・クリック・ピース を記録（集計は tools/position_report.py）
 .venv/bin/python -m aircontroller lab-position --suite edge      # 右端・右下・下端への往復・静止・ピースで、意図しないピンチが出るかを記録
 .venv/bin/python -m aircontroller lab-report recordings/lab01.jsonl  # 候補ごとの区別のしやすさ
-open tools/targets.html                                          # クリック精度テスト（ブラウザで開く。手順は CHECKLIST-targets.md）
+open tools/targets.html                                          # クリック精度テスト（ブラウザで開く。手順は docs/archive/CHECKLIST-targets.md）
 .venv/bin/python -m aircontroller modkeys --old --new             # 修飾キーが押されたままと扱われていないか確認
 .venv/bin/python -m aircontroller keytest                        # キーコードと CGEventTap の確認
 .venv/bin/python -m aircontroller camlatency                     # カメラ側の遅延

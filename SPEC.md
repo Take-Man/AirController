@@ -728,7 +728,7 @@ Mac のトラックパッド操作を、ハンドジェスチャーだけで行�
   左右に依存する値を左右で違う値にして（反転し忘れを見逃さないように）、フレームごとのモードの並びと move 以外のイベントが元と同じで、
   戻る・進む、いいねの左右だけが入れ替わることを確かめる（カーソルの x は、操作範囲が画像上の絶対位置なので比べない）。
   learn-thumbsup と calibrate のピースの中立方向は、左右反転した記録から右手の記録と同じ値になる。
-- 実機の確認項目: CHECKLIST-left-hand.md（作者が左手と both で確かめる）。
+- 実機の確認項目: docs/archive/CHECKLIST-left-hand.md（作者が左手と both で確かめる）。
 - 期待値の変化（作者が意図どおりと確認、2026-10-27）: 手の甲の向きを操作している手のラベルでそろえた（上の C）ことで、3 本の記録で move が 1 件ずつ増えた。
   move・scroll 以外のイベントは変わらない。tests/fixtures/thumbsup01 の期待値（53 → 54。保存されていた設定のまま作り直した）と、今の設定での
   要約の fixtures/thumbsup01（45 → 46）、recordings/rel01（5186 → 5187）、recordings/thumbsup01（45 → 46）を作り直した。
@@ -745,7 +745,7 @@ Mac のトラックパッド操作を、ハンドジェスチャーだけで行�
 - tools/targets_report.py: 結果の JSON をまとめて logs/targets-YYYYmmdd.md を書く。条件として、設定のスナップショットの名前（calibration.toml と
   同じ中身の、名前を付けた状態かスナップショット）、測った時刻の操作範囲・遅延 p95・CPU（イベントログ）、主な設定の値を添え、操作ごとに回ごとの表と、
   回をまたいだ中央値と最小〜最大を出す。前回（2026-10-24）は参考として載せ、同じ条件の比較ではないことを明記する。
-- 手順（作者が測る）: CHECKLIST-targets.md。同じ条件で 3 回（任意でトラックパッドで 1 回）。設定は変えない。
+- 手順（作者が測る）: docs/archive/CHECKLIST-targets.md。同じ条件で 3 回（任意でトラックパッドで 1 回）。設定は変えない。
 - 結果（2026-10-27 23:39〜23:49、作者が測定。logs/targets-20261027.md）: 設定 20261026-214820（「ピンチ厳格版」と操作範囲の中心だけ違う）、
   操作範囲 中心 (0.513, 0.52) 幅 0.600（上限）、遅延 p95 約 14ms、CPU 51%、距離 30cm、夜・公共空間・上からの照明、Chrome（全画面ではない 1440x812）。
   AirController 3 回: 合計 64.9 / 50.6 / 61.2 秒（中央値 61.2）、ミス 3 / 0 / 5（中央値 3。うち 24px で 3 / 0 / 3）、2.07 / 2.36 / 2.06 bit/s（中央値 2.07）。
@@ -754,7 +754,7 @@ Mac のトラックパッド操作を、ハンドジェスチャーだけで行�
 
 ### 13.55 パッケージ化の実現性の試作（2026-10-28、TASKS-20261027-package 第3節）
 - 依存: 別の venv `.venv-pkg`（requirements.txt + PyInstaller 6.22.3 + py2app 0.28.10。作者が承認）。今の `.venv` は変えていない。
-- 中身: 今の `run` をそのまま .app にした（pkg/probe_main.py が入口）。.app の中は書き込めないので、設定・ログ・記録・モデルの置き場所を
+- 中身: 今の `run` をそのまま .app にした（入口は pkg/probe_main.py。整理で削除した。今の入口は pkg/main.py）。.app の中は書き込めないので、設定・ログ・記録・モデルの置き場所を
   環境変数 `AIRCONTROLLER_HOME`（`~/Library/Application Support/AirController-probe`）で指す（aircontroller/__main__.py の ROOT。
   設定しなければ従来どおりソースの隣）。初回は同梱の config.toml・calibration.toml・モデルを写す。出力は logs/app-*.log（時刻付き）。
   `--selftest` で、権限なしに同梱（OpenCV、pyobjc、MediaPipe のモデルと推論）だけを確かめる。
@@ -766,7 +766,7 @@ Mac のトラックパッド操作を、ハンドジェスチャーだけで行�
   - どちらも `codesign --verify --deep --strict` が通り、同梱の MediaPipe の推論は約 14ms（ソースから動かしたときと同じ）。
 - .dmg（PyInstaller 版、130MB）に、ダウンロードしたときと同じ隔離の属性（com.apple.quarantine）を付けた。`spctl` の評価は .app・.dmg とも rejected
   （ad hoc 署名なので想定どおり）。
-- 実機の確認（作者、2026-10-28 00:12〜00:31。CHECKLIST-package.md）:
+- 実機の確認（作者、2026-10-28 00:12〜00:31。docs/archive/CHECKLIST-package.md）:
   - 権限は .app に付く（PyInstaller 版・py2app 版とも。bundle id ごとに別）。今の run は足りない権限を見つけると終わるので、
     1 回目にアクセシビリティ・入力監視、2 回目にカメラ、3 回目にローカルの通信の許可（推測: 設定画面のライブのサーバーが 127.0.0.1 で待ち受けるため）を
     求められ、開き直すたびに 1 つずつ進んだ（第4節で、まとめて案内する形にする）。
@@ -858,12 +858,12 @@ Mac のトラックパッド操作を、ハンドジェスチャーだけで行�
   calibration.toml（利用者ごとの値）は同梱しない。MPLCONFIGDIR を残る場所に置く（13.55 の起動の遅れ）。
 - 確かめたこと（作者の Mac、ターミナルの権限で）: 別のデータの場所で開き、ホーム・環境のチェック・設定・チュートリアルの画面と API が応答する、
   環境のチェックの項目（キーボード配列の読み取りを含む）が動く、子コマンド（settings-history）が動く、SIGINT で後片付けして終わる。
-  権限が付くか（特に子プロセスの run）と、.dmg からの開き方は、作者の実機の確認（CHECKLIST-app.md）。
+  権限が付くか（特に子プロセスの run）と、.dmg からの開き方は、作者の実機の確認（docs/archive/CHECKLIST-app.md）。
 - 実機の確認で見つかった不具合（作者、2026-10-28）: 設定のウィンドウを赤いボタンで閉じた後に「開始」すると、オン・オフは効くがカーソルが動かなかった。
   閉じたウィンドウの中の画面が run のライブにつながったまま残り、run が設定モード（出力を止める）のままだった（イベントログに settings_mode on だけが
   あった）。→ 設定・チュートリアルのウィンドウを閉じたら、中の画面を空にして、つながりを切る（設定画面の「終了」も同じ閉じ方にした）。
   あわせて、.app では PYTHONUNBUFFERED が効かず、子プロセスの run の出力がまとまってしか届かなかったので、行ごとに送るようにした。
-- 実機の確認の結果（作者、2026-10-28）: CHECKLIST-app.md の項目はすべて問題なし（.dmg から入れて「このまま開く」、権限が AirController.app に付き、
+- 実機の確認の結果（作者、2026-10-28）: docs/archive/CHECKLIST-app.md の項目はすべて問題なし（.dmg から入れて「このまま開く」、権限が AirController.app に付き、
   子プロセスの run も操作できる、環境のチェック、設定・測定、ギアのボタン、ウィンドウを閉じても run が続く）。ローカルネットワークの確認には「許可」を選んだ。
 
 ### 13.60 チュートリアルと、ジェスチャー別のテスト（2026-10-28、TASKS-20261027-package 第6節。設計案と最初の 3 つ）
@@ -1008,6 +1008,15 @@ Mac のトラックパッド操作を、ハンドジェスチャーだけで行�
 - 確認（2026-10-29）: 作り直した .app の Resources のアイコンと署名の検証、.dmg のボリュームの印と中身。作者の Mac で Finder・Dock・.dmg に新しいアイコンが出た。
   13.55 の「ダイアログのアイコンが Python のもの」は、これで解消する見込み（ダイアログでは未確認）。
 - アプリの中でアイコンを出せる箇所（ホームの見出しの左、「AirController について」の見出し）は報告のみ。出すかは作者が決める。
+
+### 13.67 開発フォルダの整理（2026-10-30、作者の承認）
+- 削除: KGProject/TouchdesignerReference.mov、MIDJOURNEY-tutorial-images.md、pkg/build/（パッケージ化の途中生成物）、pkg/dist/AirController/（PyInstaller の
+  途中の出力。残すのは AirController.app と .dmg）、パッケージ化の試作（pkg/AirControllerProbe.spec・probe_main.py・setup_py2app.py。今の入口は pkg/main.py）、
+  logs/ の参照されない生データ 95 本（latency-*.csv 45、events-*.jsonl 30、run-*.log 17、monitor-*.csv 2、summary 1）、backups/、icon-ref/、各種のキャッシュ。
+- 移動: TASKS-*.md と CHECKLIST-*.md を docs/archive/ へ。文書内の参照を直した。
+- 残す: recordings/（ゴールデンテストが使う）、tests/fixtures/、ref-image/（tools/make_tutorial_images.py の入力）、icon-source/（tools/make_icon.py の入力）、
+  .venv-pkg（.app の作り直し用）、設定の履歴、logs/ の SPEC・STATUS が参照する測定結果。
+- 容量: KGProject は 2.7GB から 1.5GB に。
 
 ### 13.68 通信の監視、ライセンスの表示、OpenCV を外す（2026-11-03、LP 制作側の指示書 ac-network-and-licenses、作者の承認）
 - 通信の監視（作者の実機の記録とパケットの取得、2026-11-03）: 同梱の MediaPipe 1.1.1 が、run を始めて約 60 秒後に `play.googleapis.com` へ HTTPS で

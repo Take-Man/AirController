@@ -1,4 +1,4 @@
-"""的のテスト（tools/targets.html）の結果をまとめる（TASKS-20261027-package 第2節）。手順は CHECKLIST-targets.md。
+"""的のテスト（tools/targets.html）の結果をまとめる（TASKS-20261027-package 第2節）。手順は docs/archive/CHECKLIST-targets.md。
 
 targets.html の「JSON を保存」で書き出した結果（targets-YYYYmmdd-HHMMSS-<操作>.json）を読み、操作（AirController / トラックパッド）ごとに、
 回ごとの表と、回をまたいだ中央値とばらつき（最小〜最大）を logs/targets-YYYYmmdd.md に書く。
