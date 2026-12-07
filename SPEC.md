@@ -781,6 +781,8 @@ Mac のトラックパッド操作を、ハンドジェスチャーだけで行�
 - 設定画面（ギアのボタン）は、別プロセスを `sys.executable -m aircontroller settings` で起動する作りなので、.app では動かない（第5節で設計する）。
 - 判断（作者、2026-10-28）: Python のまま、PyInstaller で .app にする（13.43 の Swift 見送りを維持。py2app は使わない）。配布 (a)（アカウントなし）でも、
   更新の頻度は高くないので、当面は更新のたびに権限を付け直す仕様でよい。
+- 追記（2026-12-07、13.69）: 配布版を Developer ID の署名と公証にした。同じ署名（Developer ID・同じ bundle id）なら、作り直しても
+  権限は求め直されない見込み（作者の実機で確かめる。結果は 13.69）。ad hoc 署名（`pkg/build.sh app`）は開発用として残り、こちらは作り直すと付け直し。
 
 ### 13.56 環境のチェック（2026-10-28、TASKS-20261027-package 第4節）
 - 画面: 設定画面のサーバーの `/check`（`python -m aircontroller settings --check`、設定画面のヘッダの「環境のチェック」）。「テスト開始」で項目が
@@ -938,8 +940,8 @@ Mac のトラックパッド操作を、ハンドジェスチャーだけで行�
 - 上の説明: 「確定のたびに履歴が残ります」を削り、「run を起動し直すと反映」は「次回起動時に反映」。
 
 ### 13.62 配布形態と、開き方・データの扱い・アンインストールの案内（2026-10-28、TASKS-20261027-package 第8節）
-- 配布形態: (a) Apple Developer のアカウントなし。.dmg をネットで直接配り、開き方の手順を README とアプリの案内に書く。更新のたびに権限を
-  付け直す仕様でよい（作者、2026-10-28。13.55）。(b) の署名と公証は、今はしない。
+- 配布形態: (b) Developer ID の署名と Apple の公証（2026-12-07 から。13.69）。.dmg を Web で直接配る（App Store ではない）。
+  以前は (a)（Apple Developer のアカウントなし、ad hoc 署名。初回に「このまま開く」、更新のたびに権限を付け直す。作者、2026-10-28。13.55）だった。
 - データの扱いの確認（2026-10-28）: 通信のコードは、設定画面のサーバーと run のライブのサーバー（どちらも 127.0.0.1 で待ち受ける）、
   その間の HTTP（127.0.0.1）、ギアのボタンからアプリへの知らせ（127.0.0.1）、ブラウザで設定画面を開く（127.0.0.1 の URL）だけ。画面は
   CSP（default-src 'self'）で、外のサイトを読み込まない。動いていたプロセスの通信も 127.0.0.1 の待ち受けだけだった（lsof）。
@@ -949,7 +951,7 @@ Mac のトラックパッド操作を、ハンドジェスチャーだけで行�
   ~/Library/Caches/com.takeman.aircontroller、~/Library/Saved Application State/com.takeman.aircontroller.savedState（あれば）、
   システム設定の権限の一覧。
 - 案内: 画面「AirController について」（/about。ホームの「使い方」の右上の「このアプリについて」、メニューの「AirController について」）に、
-  はじめて開くときの手順、更新したときの権限の付け直し、データの扱い、アンインストールの手順と残る場所（アプリのときはデータの場所を Finder で開く）。
+  はじめて開くときの手順（13.69 で署名・公証版の開き方に直した）、更新したときの権限、データの扱い、アンインストールの手順と残る場所（アプリのときはデータの場所を Finder で開く）。
   README にも同じ内容。
 
 
@@ -1052,3 +1054,32 @@ Mac のトラックパッド操作を、ハンドジェスチャーだけで行�
 - 遅延（作者の実機、v0.2.0、2026-11-03 15:44 の 316 秒、送出 5,008 フレーム）: 取得→CGEvent 送出 p50 15.3ms・p95 20.1ms・p99 63.3ms、30ms 超 2.6%。
   OpenCV 版の 4 回（p50 14.1〜15.7ms、p95 18.2〜28.3ms、30ms 超 1.3〜4.7%）と同じ範囲で、悪くなっていない。PTS→受け取り 中央値 35.0ms（以前の約 37ms と同程度）。
   直前の 78 秒の run（p95 41.2ms）は短くて、ぶれが大きかった。
+
+### 13.69 Developer ID の署名と Apple の公証（2026-12-07、作者の指示。Apple Developer Program に加入）
+- 目的: ad hoc 署名の 2 つの不便（初回の「このまま開く」、作り直すたびの権限の付け直し。13.55）をなくす。.dmg は Web で直接配る（App Store ではない）。
+- 使い方: `pkg/build.sh release`。前提は keychain の Developer ID Application の証明書と、`xcrun notarytool store-credentials` で作った
+  keychain profile。名前は環境変数 `AIRCONTROLLER_SIGN_IDENTITY`・`AIRCONTROLLER_NOTARY_PROFILE` で渡す（値・パスワード・チームID はリポジトリに書かない）。
+  無ければ、何が無いかを出して止まる。`app`・`dmg` は今までどおり ad hoc（開発用）。`release-check` は確認だけをやり直す。
+- 署名の方法: PyInstaller は今までどおり ad hoc で作り（spec は変えない）、その後で中から順に署名し直す。.app の Frameworks・Resources の下の
+  Mach-O（`file` で判定。*.so・*.dylib・Python.framework の Python）を深い順に `codesign --force --timestamp --options runtime` で 134 個 →
+  Python.framework → .app（pkg/entitlements.plist つき）。`--deep` には頼らない。シンボリックリンクはたどらない。
+- entitlements: `com.apple.security.device.camera` だけ（Hardened Runtime でカメラを使うのに要る）。最小から始めて、署名した .app の `--selftest`
+  （同梱の pyobjc・AVFoundation・MediaPipe の読み込みと推論）が通ったので、`disable-library-validation`・`allow-unsigned-executable-memory`・
+  `allow-jit` などは足していない（同梱のライブラリはすべて同じ Developer ID で署名し直すので、ライブラリの検証も通る）。
+  カメラを実際に開くのと、CGEvent の送出・CGEventTap（アクセシビリティ・入力監視は TCC の権限で、entitlement は要らない）は作者の実機で確かめる。
+- `--selftest`: pkg/main.py に戻した（13.55 の試作の入口と一緒に消えていた）。OpenCV を除いた形。権限は要らない。
+- 公証: .app を `ditto -c -k --keepParent` で zip（78MB）にして `notarytool submit --wait` → Accepted → `stapler staple`。そのチケットを貼った .app で
+  .dmg を作り（ボリュームのアイコンつき、13.66）、.dmg を署名 → 公証 → Accepted → `stapler staple`。1 回目で通った（`notarytool log` の指摘なし）。
+- つまずいた点: 公証の待ちが長かった（.app 約 36 分、.dmg 約 37 分。いつもは数分のことが多い。理由は分からない）。
+  `release` 全体で約 75 分。`--wait` は時間切れにしないので、そのまま待てばよい。
+- 確認の結果（2026-12-07、v0.2.1）:
+  - `codesign --verify --deep --strict`: valid on disk、satisfies its Designated Requirement。`codesign -d`: Authority = Developer ID Application（作者）→
+    Developer ID Certification Authority → Apple Root CA、flags=0x10000(runtime)、Timestamp あり、entitlements は camera のみ。
+  - `--selftest`（署名後の .app）: MediaPipe 1.1.1、cv2 なし、推論（手なし）中央値 13.5ms（署名前・ソースから 13.5ms、以前の約 14ms と同じ）。
+  - `stapler validate`: .app・.dmg とも The validate action worked。
+  - `spctl -a -t exec -vv`（.app）・`spctl -a -t open --context context:primary-signature -vv`（.dmg）: どちらも accepted、source=Notarized Developer ID。
+  - 隔離の属性（com.apple.quarantine）を付けた .dmg の写しと、そこから写して属性を付けた .app も、どちらも accepted（source=Notarized Developer ID）。
+  - pytest: 署名の前後とも 345 passed。
+  - .dmg 85,170,307 バイト、sha256 1da873d4f8935b6d7057cb74867df952ccafb39ffff7d3b0792660cc74cc280d。.app 185MB。
+- 作者の実機の確認（未記入）: ① ダウンロードした形の .dmg から入れて警告なく開くか、② 3 つの権限を付けて動くか、③ 版を上げて作り直した署名版を
+  入れ直しても権限が残るか（13.55 の付け直しの解消）、④ 遅延・CPU が v0.2.0（p50 15.3ms、p95 20.1ms）と変わらないか。結果はここに書く。

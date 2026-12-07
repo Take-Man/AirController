@@ -111,17 +111,25 @@ open tools/targets.html                                          # クリック�
 ```bash
 uv venv --python 3.12 .venv-pkg && uv pip install --python .venv-pkg -r requirements.txt pyinstaller
 uv pip uninstall --python .venv-pkg opencv-python opencv-contrib-python   # 配布版に OpenCV を入れない（SPEC 13.68）
-pkg/build.sh app    # pkg/dist/AirController.app
-pkg/build.sh dmg    # pkg/dist/AirController.dmg（ボリュームにもアイコンを付ける）
+pkg/build.sh app       # pkg/dist/AirController.app（ad hoc 署名。開発用）
+pkg/build.sh dmg       # pkg/dist/AirController.dmg（ボリュームにもアイコンを付ける。開発用、署名なし）
+pkg/build.sh release   # 配布版: Developer ID で署名 → 公証 → チケットを貼った .app と .dmg（SPEC 13.69）
 .venv/bin/python tools/make_icon.py   # icon-source/AirController-icon-1024.png から pkg/AirController.icns を作る（元画像を替えたときだけ。SPEC 13.66）
 ```
-署名は ad hoc（Apple のアカウントなし）。ダウンロードした .dmg から入れたアプリは、初回に「開いていません」の警告が出るので、システム設定 →
-プライバシーとセキュリティ の「このまま開く」で開く。作り直したアプリは、権限を付け直す（SPEC 13.55）。
+`app`・`dmg` は ad hoc 署名で、開発用（ダウンロードした形で開くと「開いていません」の警告が出る。作り直すと権限を付け直す。SPEC 13.55）。
+配る .dmg は `release` で作る。`release` の前提（作者の Mac に一度だけ用意する。値はリポジトリに書かない）:
+- keychain に「Developer ID Application」の証明書（`security find-identity -v -p codesigning` に出る）。
+- notarytool の keychain profile: `xcrun notarytool store-credentials <profile名>`（Apple ID・チームID・App 用パスワードを対話で入れ、keychain に保存する）。
+- 環境変数 `AIRCONTROLLER_SIGN_IDENTITY`（証明書の名前 "Developer ID Application: ..."）と `AIRCONTROLLER_NOTARY_PROFILE`（profile 名）。
+  無ければ `release` は何が無いかを出して止まる。
+`release` は、.app を作り → 中のライブラリから順に署名（Hardened Runtime、`pkg/entitlements.plist`）→ `--selftest` → 公証 → チケットを貼る →
+.dmg を作り → 署名 → 公証 → チケットを貼る → `stapler validate` と `spctl` で確かめる（1 回 数分〜十数分。公証の待ち時間による）。
+`pkg/build.sh release-check` は、作った .app と .dmg の確認だけをやり直す。
 
-## 配布・開き方・アンインストール（.dmg、SPEC 13.62）
-- 配り方: `pkg/dist/AirController.dmg` をそのまま配る（Apple Developer のアカウントなし。署名は ad hoc。作者の判断 (a)）。
-- はじめて開くとき: 「開いていません」の警告が出るので「完了」→ システム設定 → プライバシーとセキュリティ の「このまま開く」→ もう一度「このまま開く」。
-  その後、アクセシビリティ・入力監視・カメラをオンにして開き直す（環境のチェックで確かめられる）。新しい版に入れ替えたら、権限を付け直す。
+## 配布・開き方・アンインストール（.dmg、SPEC 13.62・13.69）
+- 配り方: `pkg/build.sh release` で作った `pkg/dist/AirController.dmg`（Developer ID の署名と Apple の公証つき。チケットを貼ってあるのでオフラインでも開ける）を配る。
+- はじめて開くとき: .dmg を開き、AirController を Applications に入れて開く。「インターネットからダウンロードされたアプリケーションです」の確認が出たら「開く」。
+  その後、アクセシビリティ・入力監視・カメラをオンにして開き直す（環境のチェックで確かめられる）。新しい版（同じ署名）に入れ替えても、権限は残る（SPEC 13.69）。
 - データの扱い: カメラの映像は保存も送信もしない。設定・ログ・手の点の記録・チュートリアルの合格の記録（`tutorial-progress.json`）は、この Mac の `~/Library/Application Support/AirController` にだけ保存する。
   画面と Controller のやり取りは 127.0.0.1 だけ。外に送るのは、同梱の MediaPipe（1.1.1）の利用状況の指標だけ（宛先 `play.googleapis.com`、HTTPS。
   run を始めて約 60 秒後に 1 回、送信 約 2.6KB・受信 約 8.8KB。アプリの画面だけでは送らない。2026-11-03 の通信監視、SPEC 13.68）。中身は暗号化されていて

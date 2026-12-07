@@ -1,6 +1,13 @@
-# AirController 現状報告（2026-10-29、パッケージ化・チュートリアル・アイコンの作業の後）
+# AirController 現状報告（2026-12-07、Developer ID の署名と公証の後）
 
-設計の壁打ちをした Claude（元の Claude Chat）向けのまとめ。設計の原本は [SPEC.md](SPEC.md)、実装中に作者と決めた変更はその第13節（13.1〜13.66。2026-10-25 の改善は 13.24〜、設定画面の作業は 13.43〜、完成度の確認とパッケージ化は 13.53〜13.63、練習の遊び心・完走・アイコンは 13.64〜13.66）に、計測の生データは [logs/stage1-verification-20261024.txt](logs/stage1-verification-20261024.txt) と [logs/load-20261025.md](logs/load-20261025.md) にある。このファイルは、それらを読まなくても現状が分かるように要点をまとめたもの。
+設計の壁打ちをした Claude（元の Claude Chat）向けのまとめ。設計の原本は [SPEC.md](SPEC.md)、実装中に作者と決めた変更はその第13節（13.1〜13.69。2026-10-25 の改善は 13.24〜、設定画面の作業は 13.43〜、完成度の確認とパッケージ化は 13.53〜13.63、練習の遊び心・完走・アイコンは 13.64〜13.66）に、計測の生データは [logs/stage1-verification-20261024.txt](logs/stage1-verification-20261024.txt) と [logs/load-20261025.md](logs/load-20261025.md) にある。このファイルは、それらを読まなくても現状が分かるように要点をまとめたもの。
+
+## 0-c. 2026-12-07 の変更（SPEC 13.69。版 0.2.1）
+
+- 配布版を Developer ID の署名と Apple の公証にした（`pkg/build.sh release`。Hardened Runtime、entitlements はカメラだけ）。
+  .app・.dmg とも公証が通り、チケットを貼った。`spctl` は accepted（Notarized Developer ID）。同梱の推論は署名後も約 13.5ms。
+- 初回の「このまま開く」は要らなくなった（「インターネットからダウンロードされた」の確認だけ）。同じ署名なら作り直しても権限が残る見込み（作者の実機で確認待ち）。
+- `app`・`dmg` の ad hoc 署名は開発用として残した。「このアプリについて」と README の開き方を直した。
 
 ## 0-b. 2026-11-03 の変更（SPEC 13.68。版 0.2.0）
 
@@ -126,10 +133,10 @@
 - `aircontroller/`: `eventlog.py`（イベントログ・印の記録）、`report.py`（イベントログの集計）、`power.py`（自動オフ・パーでのオン・1Hz）、`cpustat.py`（スレッド別の CPU）、`input.py`（カメラ・推論・停止と再起動・1 手と 2 手の切り替え）、`gesture.py`（状態機械。フレーム時刻と有効化の状態だけで動き、記録から再現できる）、`peace.py`（ピース・いいね）、`zoom.py`、`calibration.py`（校正・学習・測定ユニット）、`thresholds.py`（位置によって変えうる閾値の入口）、`params.py`（パラメータ台帳）、`settings.py`（設定の層・保存・履歴）、`settings_eval.py`（効果の見積もり）、`settings_server.py` と `web/`（設定画面と、環境のチェック `/check`）、`envcheck.py`・`keyboard.py`（環境のチェック、13.56）、`app.py`（アプリの枠組み、13.58）、`live.py`（run に内蔵するライブのサーバー）、`features.py`、`recording.py`、`latency.py`、`output/`（`mouse.py` CGEvent、`activation.py` CGEventTap、`overlay.py` AppKit、`permissions.py`）。
 - 設定: `config.toml`（既定値と説明）< `calibration.toml`（校正・学習が書く、作者固有の値）< `auto.toml`（run の操作範囲の自動補正）。チュートリアルの合格の記録は `tutorial-progress.json`（13.65）。項目の定義は `aircontroller/params.py`、履歴は `settings-history/`（SPEC 13.43）。測定の候補は `calibration-history/`、効果の見積もりの基準記録は `eval-manifest.toml`、動いている run のライブのサーバーは `live.json`。オーバーレイを畳んだかは `ui_state.json`。
 - 道具（`tools/`）: `latency_summary.py`（遅延ログの要約）、`bench_eventlog.py`・`latency_ab.py`（記録の負荷）、`golden_diff.py`（期待値の差を種類ごとに）、`cursor_smoothing.py`（平滑化の比較）、`handedness_report.py`（左右ラベルの反転率）、`cpu_states.py`・`monitor.py`・`load_report.py`（負荷の計測）、`position_report.py`・`pinch_gate_eval.py`（位置ごとの判定、SPEC 13.41・13.42）、`live_load.py`（設定画面をつないだときの run の負荷）、`targets.html`・`targets_report.py`（的のテストと、結果の JSON のまとめ。13.54）、`make_tutorial_images.py`（チュートリアルの画像。13.63）、`make_icon.py`（アプリのアイコン。13.66）。
-- パッケージ: `pkg/`（`AirController.spec`・`main.py`・`build.sh`・`AirController.icns`。13.59, 13.66）。データは `~/Library/Application Support/AirController`。アイコンの元画像は `icon-source/`。
+- パッケージ: `pkg/`（`AirController.spec`・`main.py`・`build.sh`・`entitlements.plist`・`AirController.icns`。13.59, 13.66, 13.69）。データは `~/Library/Application Support/AirController`。アイコンの元画像は `icon-source/`。
 - 記録: `recordings/*.jsonl`（ランドマーク列＋有効化の状態。148MB。`mark-*.jsonl` は ¥ の印の前後）、`*.labels.json`（lab / learn の区間ラベル）。`logs/latency-*.csv`（フレームごとの時刻。古いものは `logs/archive/` に gzip）、`logs/events-*.jsonl`（イベントログ）、`logs/monitor-*.csv`（負荷の計測）。
 - テスト: `tests/`（340本、約 90 秒）。左手・両手は、右手の記録を左右反転して流す（`tests/test_left_hand.py`、13.53）。`tests/fixtures/` の実記録 16本（72MB）を流して、期待するイベント列（`*.events.json`、作ったときの設定で流す）と一致するかを確かめる再現テストを含む。挙動を変えたら `python -m tests.make_golden` で期待値を作り直している。加えて、tests/fixtures/ と recordings/ の 86 本を今の設定（config.toml + calibration.toml）で流し、`tests/golden-current/` の要約（ハッシュ・件数・move と scroll 以外の全イベント）と比べる（13.50。記録がなければスキップ）。設定を確定したら、差を `tools/golden_diff.py --current` で確かめてから `--write` で作り直す。
-- 環境: Python 3.12 の `.venv`。依存は [requirements.txt](requirements.txt)。権限は実行元（ターミナル、または AirController.app）にカメラ・入力監視・アクセシビリティの 3つ。.app は作り直すたびに付け直す（13.55）。
+- 環境: Python 3.12 の `.venv`。依存は [requirements.txt](requirements.txt)。権限は実行元（ターミナル、または AirController.app）にカメラ・入力監視・アクセシビリティの 3つ。.app は、ad hoc 署名（開発用）では作り直すたびに付け直す（13.55）。配布版（Developer ID・公証、13.69）では残る見込み。
 
 ## 7.5 設定画面の作業（2026-10-26、第1〜7節が完了。第8節は見送り）
 
@@ -163,9 +170,9 @@
 - チュートリアル（13.60, 13.63〜13.65）: スキルツリーの一覧と 10 個の練習。練習モードはキーの出力だけを止める。画像は作者の手の写真から描いた骨格 30 枚
   （ライト・ダーク）。練習の遊び心（軽い一言と動き）、合格の記録（tutorial-progress.json）と、合格済みの印・完走の画面。
 - 設定画面の改善（13.61）: 用語、ファイル名を隠す、sec / ms、小数第 2 位、履歴の日時とコメント、大きな変更の確認。
-- 配布（13.62）: (a) アカウントなしで .dmg を配る。開き方・データの扱い・アンインストールの案内を「AirController について」と README に書いた。
+- 配布（13.62、13.69）: 当初は (a) アカウントなしで .dmg を配る形。2026-12-07 に (b) Developer ID の署名と公証にした。開き方・データの扱い・アンインストールの案内を「AirController について」と README に書いた。
 - アプリのアイコン（13.66）: 作者の元画像を角丸の形に整えて .icns にし、.app と .dmg のボリュームに付けた。作者の Mac で Finder・Dock・.dmg に出ることを確かめた。
-- 次: 配布テスト（別の Mac で .dmg を開く）。
+- 次: 公証版の実機の確認（警告なく開く、権限が残る、遅延。13.69）と、配布テスト（別の Mac で .dmg を開く）。
 
 ## 8. 段階7の結果と次の一手
 

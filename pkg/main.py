@@ -55,6 +55,39 @@ class Stamped:
         return False
 
 
+def selftest() -> int:
+    """同梱の確認（権限は要らない。SPEC 13.55・13.69）: pyobjc・MediaPipe の読み込みと、モデルの読み込み、黒い画像での推論の時間。
+    署名（Hardened Runtime）の後に、同梱のライブラリが読み込めて推論が動くかを確かめる。
+    `<.app>/Contents/MacOS/AirController --selftest` で動かす。"""
+    import importlib
+
+    for name in ("numpy", "Quartz", "AppKit", "AVFoundation", "aircontroller.mpimport", "mediapipe.tasks.python.vision"):
+        s = time.time()
+        importlib.import_module(name)
+        print(f"selftest: import {name} {time.time() - s:.2f}s")
+    import numpy as np
+    from mediapipe.tasks.python import BaseOptions, vision
+
+    from aircontroller.mpimport import HAVE_CV2, mp
+
+    t = time.time()
+    lm = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
+        base_options=BaseOptions(model_asset_path=str(HOME / "models/hand_landmarker.task")), num_hands=1))
+    img = mp.Image(image_format=mp.ImageFormat.SRGB, data=np.zeros((720, 1280, 3), np.uint8))
+    lm.detect(img)
+    t1 = time.time()
+    ms = []
+    for _ in range(20):
+        s = time.perf_counter()
+        lm.detect(img)
+        ms.append((time.perf_counter() - s) * 1000)
+    print(f"selftest: mediapipe {mp.__version__}  cv2 {'あり' if HAVE_CV2 else 'なし'}  モデルの読み込みと 1 回目 {t1 - t:.2f}s  "
+          f"推論（手なし）中央値 {sorted(ms)[10]:.1f}ms  起動から {time.time() - T0:.2f}s")
+    lm.close()
+    print("selftest: ok")
+    return 0
+
+
 def main() -> int:
     HOME.mkdir(parents=True, exist_ok=True)
     os.environ["AIRCONTROLLER_HOME"] = str(HOME)
@@ -62,6 +95,8 @@ def main() -> int:
     # するので、フォントの一覧を毎回作り直して起動が約 10 秒遅れた（SPEC 13.55）。残る場所に置き直す
     os.environ["MPLCONFIGDIR"] = str(HOME / "cache" / "matplotlib")
     seed()
+    if "--selftest" in sys.argv:
+        return selftest()
     args = [a for a in sys.argv[1:] if not a.startswith("-psn")]  # Finder が付ける引数は捨てる
     if not args:
         (HOME / "logs").mkdir(exist_ok=True)

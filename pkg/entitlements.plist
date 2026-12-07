@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Hardened Runtime の例外（SPEC 13.69）。pkg/build.sh release が AirController.app（本体の実行ファイル）の署名に付ける。
+     最小から始め、署名した .app が起動しない・推論が動かないときだけ 1 つずつ足す。足したら理由を SPEC 13.69 に書く -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.device.camera</key>
+	<true/>
+</dict>
+</plist>
