@@ -1,4 +1,4 @@
-# 位置を中央に寄せた（2026-10-26 21:48）。config.toml の値を上書きする。消せば config.toml の値に戻る
+# 印のキー（環境のチェック）（2026-10-28 01:30）。config.toml の値を上書きする。消せば config.toml の値に戻る
 # 書いた経路ごとの履歴は settings-history/changes.jsonl
 
 [gesture]
@@ -39,3 +39,6 @@ zoom_signal = "depth"
 zoom_sign = 1.0
 zoom_dead = 0.0485
 zoom_max = 0.1384
+
+[activation]
+mark_key = "jis_yen"
