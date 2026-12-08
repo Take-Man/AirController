@@ -2,7 +2,7 @@
 
 設計の壁打ちをした Claude（元の Claude Chat）向けのまとめ。設計の原本は [SPEC.md](SPEC.md)、実装中に作者と決めた変更はその第13節（13.1〜13.69。2026-10-25 の改善は 13.24〜、設定画面の作業は 13.43〜、完成度の確認とパッケージ化は 13.53〜13.63、練習の遊び心・完走・アイコンは 13.64〜13.66）に、計測の生データは [logs/stage1-verification-20261024.txt](logs/stage1-verification-20261024.txt) と [logs/load-20261025.md](logs/load-20261025.md) にある。このファイルは、それらを読まなくても現状が分かるように要点をまとめたもの。
 
-## 0-c. 2026-12-07 の変更（SPEC 13.69。版 0.2.1）
+## 0-c. 2026-12-07〜08 の変更（SPEC 13.69。版 0.2.1 → 0.3.0）
 
 - 配布版を Developer ID の署名と Apple の公証にした（`pkg/build.sh release`。Hardened Runtime、entitlements はカメラだけ）。
   .app・.dmg とも公証が通り、チケットを貼った。`spctl` は accepted（Notarized Developer ID）。同梱の推論は署名後も約 13.5ms。
