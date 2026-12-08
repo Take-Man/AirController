@@ -19,3 +19,6 @@ tutorial-progress.json
 pkg/build/
 pkg/dist/
 pkg/dist-*/
+
+# チュートリアルの画像の元写真（作者の手。tools/make_tutorial_images.py の入力。公開しない）
+ref-image/
